@@ -1,0 +1,43 @@
+{
+  "dataset": "Local Blueprint/ENCODE labeled bulk RNA-seq reference",
+  "original_source": "sv/svdata/ref/ref.rds",
+  "original_source_sha256": "4b675ea26cee3bacc453254f4a14517388c987130d6abe0d5efa3ea83480dd99",
+  "network_source": "ob lab/SVV3/aracne_query/tfs/tfs/consolidated-net_defaultid.tsv",
+  "network_source_sha256": "973203a89e7a3bc202985ee7959c783867954ec2bd4fb22617448af34d11a2dc",
+  "original_shape": [
+    19859,
+    259
+  ],
+  "embedded_shape": [
+    5000,
+    232
+  ],
+  "reference_profiles": 162,
+  "query_profiles": 70,
+  "n_labels": 14,
+  "minimum_profiles_per_label": 5,
+  "test_fraction": 0.3,
+  "split_seed": 42,
+  "gene_selection": "Top 5000 training-reference genes by variance / absolute mean of supplied logcounts",
+  "stored_precision": "float32 expression; float64 network MI",
+  "network_edges": 6356,
+  "data_sha256": "e4e180fa299d12e98359e16fd85c0c7bb23840e009b5bb11fce5a289c049bbb4",
+  "code_sha256": "370df608b3618ea18e07b6e1883a87d4a5923f98609358ce43a69f12fab6a062",
+  "embedded_python_sources": {
+    "__init__.py": "fd451ebc6a5e348b626d37b4b310cd748fd55f0ffdd1691ce79590a86b4e9937",
+    "__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "annotation.py": "8e3341490cb260fbdc230b62b79a984cbece756b37b554e6090407c2ab5f2eaa",
+    "aracne.py": "15a3ca6bfc39f58c13da23a405e7a3b7b58489af0815c8c7ff98186e4e26846d",
+    "cli.py": "4920ba5bea8a07277dbf34784fb7320408859717b1cc7623ac6cf2297ae93aca",
+    "clustering.py": "81732b1ce602e43200b39d70dbef82621831a62b566e8ef83f4c725299d6ff4e",
+    "data.py": "170cea227f90c7ff867efb4cc105ec25c87845d1d7febda04133c818be7b3c38",
+    "enrichment.py": "db9fdf6de5eee5af2db9b3c1e31117d378f6e7ea1589be96da93dc8b29796c68",
+    "evaluation.py": "76fb9f32c2521498c756df01ba6893b20726dbbb0005a0918fc66e79eb5185ba",
+    "export_r.R": "740874c51aeeea88e48b4c84f1e6dd6dd5b2bf7ae56a0112bc0a4a813683c779",
+    "io.py": "8323a196e039758aa5835c57c820c6e8a5a9eb8d51ec147c8e06e0b45f5a6d16",
+    "metacells.py": "0a099db490608161f2baec5207fddba8d6831f42516322065be711d5e396ef52",
+    "pipeline.py": "479ccee57a94a4c0f92dcb75cd4a2653485b15d13b56b42aceede7094d6771ba",
+    "preprocessing.py": "87a6153c1b692fdbc62fbcf2bbc22f046a704c46af78057cc9b25aab64957c22",
+    "regulon.py": "a7b0d9518da83bf998d6fcd08f825157142cbbc11b7e250cabb85a43ac6c4555"
+  }
+}

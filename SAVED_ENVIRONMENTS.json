@@ -1,0 +1,87 @@
+{
+  "classification": {
+    "seed": 42,
+    "C_grid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "C_selection": "3-fold training-only macro F1; smallest C breaks ties",
+    "feature_scaling": "Inner-fold StandardScaler; each block divided by sqrt(block feature count)",
+    "depths": [
+      2000,
+      1500,
+      1000,
+      750,
+      500,
+      250,
+      100,
+      50,
+      20
+    ],
+    "label_sizes": [
+      5,
+      10,
+      20,
+      40,
+      60
+    ],
+    "label_repeats": 10,
+    "UMI_repeats": 5,
+    "strict_repeats": 5,
+    "cell_bootstraps": 1000,
+    "classes": [
+      "B",
+      "CD4 T",
+      "CD8 T",
+      "Monocyte"
+    ],
+    "n_train": 240,
+    "n_test": 120,
+    "baseline_activity_features": 169,
+    "RNA_network_policy": "Verified condition-specific training-RNA networks; no test data used for inference",
+    "unlabeled_training_pool_in_label_experiment": 240,
+    "inner_CV_policy": "RNA feature map is fixed using outer-training unlabeled RNA; supervised scaler/CV uses only current labeled training folds",
+    "test_hash_unchanged": true,
+    "original_test_hash": "e94d02e621129699fa348292420a2ae40f58c23a5ae4727c3a362b89fbb0a16c",
+    "test_ids_unchanged": true,
+    "n_classifier_contexts": 106,
+    "n_method_fit_attempts": 848,
+    "n_evaluated_method_conditions": 2488,
+    "n_test_prediction_rows": 298560,
+    "convergence_warning_count": 0,
+    "failure_policy": "No fallback; unassigned predictions score zero F1/accuracy. AP/PR-AUC undefined on failure; effective summaries assign operational utility zero.",
+    "SingleR_score_policy": "Returned per-class correlation scores for AP/PR-AUC; fine-tuned labels for F1/accuracy. Scores are not probabilities.",
+    "versions": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.6",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "singler": "0.5.0",
+      "networkx": "3.6.1"
+    },
+    "python": "3.14.7 (v3.14.7:823f0323ee6, Aug  5 2026, 07:07:01) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "scope": "One previously explored 360-cell, four-ADT-phenotype cohort; exploratory pointwise comparisons, no independent donor replication"
+  },
+  "multiome_analysis": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "networkx": "3.6.1",
+    "python": "3.14.7 (v3.14.7:823f0323ee6, Aug  5 2026, 07:07:01) [Clang 21.0.0 (clang-2100.1.1.101)]"
+  },
+  "multiome_preparation": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "h5py": "3.16.0",
+    "pyfaidx": "0.9.2.2",
+    "pyjaspar": "4.0.0",
+    "MOODS-python": "1.9.4.1"
+  }
+}

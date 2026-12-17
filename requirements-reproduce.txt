@@ -1,0 +1,15 @@
+# Scientific versions recorded in the original runs; Python 3.14.7
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+singler==0.5.0
+networkx==3.6.1
+matplotlib==3.11.2
+threadpoolctl
+nbformat>=5.10
+nbclient>=0.10
+jupyter-client>=8
+ipykernel>=6
+ipython>=8
+matplotlib-inline

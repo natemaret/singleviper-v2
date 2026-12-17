@@ -1,0 +1,183 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[left=.75in,right=.75in,top=.542in,bottom=.542in]{geometry}
+\usepackage{graphicx,booktabs,hyperref,fancyhdr}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\small ML4FG | Nate Maretzki | Final report}\fancyfoot[R]{\small\thepage}
+\begin{document}
+\fontsize{11}{12.7}\selectfont
+% Manuscript page 1; PDF pagination is verified by the supplied build script.
+{\fontsize{17}{18.3}\selectfont\bfseries Evaluating Depth Robustness and Label Efficiency of VIPER-Based Single-Cell Classifiers\par}
+Nate Maretzki (nlm2166) | Machine Learning for Functional Genomics
+
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries Abstract\par}\nopagebreak
+Can inferred regulator activity preserve cell identity when single-cell RNA measurements become sparse? I compared expression and activity inferred by virtual inference of protein activity by enriched regulon analysis (VIPER) using the same regularized logistic regression on 360 cells labeled from surface proteins. When training used original counts and test cells were reduced to 250 unique molecular identifiers (UMIs), signed activity achieved macro-F1 0.756, compared with 0.434 for full-expression features. SingleR remained stronger at 0.811. Expression performed best when training and test depths were matched, and activity did not reduce label requirements. A paired RNA/chromatin pilot showed little additional predictive information after controlling for RNA state. These findings support a conditional benefit of signed activity under sequencing-depth mismatch, rather than a general classification or label-efficiency advantage.
+
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries 1  Introduction\par}\nopagebreak
+Single-cell RNA sequencing (scRNA-seq) identifies cell populations from patterns of gene expression, but an annotation model must often transfer between datasets with different sequencing depths. A deeply sequenced reference atlas may be used to annotate a larger, more shallowly sequenced study. Differences in library preparation, sequencing allocation, or RNA capture can also leave query cells with fewer detected molecules than reference cells. Library-size normalization rescales observed counts but cannot recover missing transcripts. A classifier trained on richer profiles may therefore encounter a different pattern of missing measurements at prediction time.
+
+Regulatory programs offer a possible source of redundancy. A regulator can influence many target genes, so some evidence of a lineage program may remain even when individual transcripts are missed. VIPER summarizes target-gene enrichment to infer regulator activity [1], and metaVIPER combines evidence across regulatory networks for tissues and single cells [2]. The Algorithm for Reconstruction of Accurate Cellular Networks (ARACNe) supplies expression-derived regulator–target associations [3]. SingleR instead annotates cells through expression similarity to labeled references [4]. The earlier SingleViper workflow applies activity-based reference matching [5]. These approaches motivate activity as a representation, but their different scoring and classification rules make it difficult to attribute an annotation advantage specifically to regulatory aggregation.
+
+\noindent\includegraphics[width=\linewidth]{figures/01_overview.pdf}
+\textbf{Figure 1.} Study design. Surface proteins define labels but never enter the classifiers. RNA feature selection and network inference use training cells. All methods receive the same held-out cells and paired molecule samples.
+
+I extend that comparison by holding the logistic classifier fixed, matching expression dimensionality to activity, and separating changes in test depth from changes in training depth. These controls distinguish a representation effect from classifier choice, feature count, or adaptation to sparse training data. A complementary pilot with paired RNA and assay for transposase-accessible chromatin (ATAC) measurements asks whether activity predicts a regulator’s motif accessibility beyond its own expression and broader RNA state.
+
+I asked whether activity preserves classification under depth mismatch, requires fewer labels, or adds information to expression. I hypothesized that target aggregation, particularly when it retains the direction of regulator–target associations, would improve sparse-test robustness and label efficiency. In the chromatin pilot, I tested whether inferred activity contributes information beyond the RNA state shared by both assays.
+
+\clearpage
+% Manuscript page 2; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries 2  Methods\par}\nopagebreak
+\textbf{Cohort and evaluation split.} I used cord blood mononuclear cells from the public dataset GSE100866 [6], generated by cellular indexing of transcriptomes and epitopes by sequencing (CITE-seq). It measures RNA and surface proteins in the same cells. Conservative thresholds on 13 antibody-derived tags defined B cells, CD4 T cells, CD8 T cells, and monocytes. I excluded ambiguous cells and required at least 2,000 human RNA UMIs and a human-RNA fraction above 0.90. A seed-42 split selected 60 training and 30 test cells per class, giving 360 cells and 14,342 human genes. Protein measurements supplied labels independently of the RNA features. Appendix A gives the gates and cohort overview.
+
+\textbf{From RNA to regulons.} I normalized each complete human library as log(1 + counts per million), then retained the 3,000 genes with greatest training variance. To reduce sparsity before network inference, I formed metacells by adding each training cell’s raw counts to those of its five most correlated training neighbors. A single pooled network avoided using test RNA or test-derived clusters. ARACNe3 [7] estimates mutual information, which measures how strongly a regulator’s expression varies with a potential target’s expression, including nonlinear relationships. Its default significance filter and weakest-edge pruning remove weak or potentially indirect associations. A regulon is the resulting set of targets associated with one regulator, together with edge weights. Such associations suggest regulatory relationships but do not establish direct binding or causality.
+
+\textbf{From regulons to activity.} I standardized log-normalized expression using training gene means and sample standard deviations, then used VIPER’s analytic rank-based enrichment score. Within each cell, VIPER ranks these relative-expression values and combines the ranks of a regulator’s targets, weighted by their mutual information. This uses the coordinated response of many genes as an indirect readout of the regulator. Regulons required at least 25 targets in the measured gene set, including targets with zero counts in a particular cell. The frozen original network contained 10,557 edges and yielded 169 nonconstant activity features.
+
+For \textbf{positive activity}, every edge mode is +1: high target ranks increase the score and low ranks decrease it. The score itself can be negative. For \textbf{signed activity}, an edge mode is the continuous Spearman correlation between regulator and target across log-normalized training profiles. Positively correlated targets contribute in the same direction, whereas negatively correlated targets contribute in the opposite direction. VIPER also retains a direction-independent enrichment term for weakly signed edges (Appendix B). Thus, signed activity can use contrasting expression programs as well as elevated targets. Correlation signs need not represent biochemical activation or repression. Signed activity was a sensitivity analysis of the positive-activity workflow, using the same network edges.
+
+\textbf{Controlled classification.} I compared full-expression (3,000 genes), dimension-matched expression (169 genes at original depth), positive activity, signed activity, and combined features using the same L2-regularized logistic regression. Combined features concatenate full-expression features with either activity variant. Three-fold stratified training cross-validation selected the penalty. Scaling was fitted within labeled folds, with each feature block divided by the square root of its dimension. SingleR [4] and a separate activity-correlation baseline supplied reference-based comparisons. Appendix B specifies the settings.
+
+\textbf{Depth and labels.} I sampled exact molecule totals without replacement at nine depths from 2,000 to 20 UMIs, using five draws paired across methods. Test-only thinning retained the original fit. Training-only thinning rebuilt the network and classifiers, and the same fits were also evaluated at matched test depth. Label curves used 5–60 labels per class in ten nested draws while retaining the same 240-cell training-RNA pool. A separate sensitivity restricted both RNA and labels. No test RNA entered a learned feature map. Macro-F1 averages the harmonic mean of precision and recall across classes. I also evaluated class recall and ranking metrics (Appendix A). Paired bootstrap intervals are exploratory, pointwise summaries of shared cells and draws, rather than independent-donor uncertainty.
+
+\textbf{Paired-assay pilot.} I also predicted matching transcription factor (TF)-motif accessibility in an independent public RNA/ATAC library [8]. Training RNA defined the network and cell-state controls. I used chromVAR equations [9] with custom matched backgrounds to summarize accessibility at JASPAR motifs [10], then compared ridge models with and without activity on held-out cells (Appendix C).
+
+\clearpage
+% Manuscript page 3; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries 3  Results\par}\nopagebreak
+\vspace{3pt}\textbf{3.1  Expression best separates the original-depth cell populations}\par\nopagebreak
+Full-expression features gave the strongest classification at original counts (Figure 2A). Their macro-F1 of 0.958 exceeded positive activity (0.866) and signed activity (0.857). Combining expression with positive activity also fell short of expression alone. Activity improved when logistic regression replaced the activity-correlation baseline, showing that classifier choice matters, but the representation still offered no overall advantage. The dimension-matched expression control also exceeded both activity variants (Table A1), so activity’s lower original-depth performance cannot be attributed simply to its smaller feature set.
+
+\noindent\includegraphics[width=\linewidth]{figures/03_original_and_labels.pdf}
+\textbf{Figure 2.} Classification at original counts. A: one full-training fit for each method on the same 120 test cells. Combined features are labeled by their activity variant. B: label curves retain all 240 training RNA profiles while varying available labels. Lines average ten nested draws and shading shows draw standard deviation. The 60-label endpoint reuses the full fit. The dotted line marks macro-F1 0.90. All methods except SingleR and activity correlation use logistic regression.
+
+The main distinction was between broad lineages and related T-cell populations. Full-expression features and positive activity both recalled every B cell and monocyte, but positive activity recalled only 70\% of CD4 T cells and 77\% of CD8 T cells, compared with 93\% and 90\% for expression. Aggregating targets therefore preserved broad lineage information more readily than the finer CD4/CD8 distinction. Precision–recall summaries supported the main logistic-regression comparison (Table A1).
+
+\vspace{3pt}\textbf{3.2  Activity does not reduce label requirements at original test depth}\par\nopagebreak
+Expression led throughout the learning curve (Figure 2B). At five labels per class, mean macro-F1 was 0.827 for full-expression features and 0.776 for positive activity. Expression and SingleR first reached mean macro-F1 0.90 at 40 tested labels per class. Combined features required 60, and neither activity-only variant reached that threshold. The experiments therefore do not support the proposed label-efficiency benefit.
+
+These curves measure the value of additional labels when unlabeled training RNA remains available for feature construction. They do not describe training from only the labeled cells. Restricting that RNA pool as well again favored expression. Activity-dependent models failed at 5 or 10 cells per class because the retained metacell configuration requires more than 50 total training cells. This is a limitation of the chosen settings, rather than an intrinsic sample-size requirement of VIPER.
+
+\clearpage
+% Manuscript page 4; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries 3  Results (continued)\par}\nopagebreak
+\vspace{3pt}\textbf{3.3  Signed activity preserves more lineage information under depth mismatch}\par\nopagebreak
+When the original training fit was applied to sparse test RNA, signed activity retained more classification performance than either expression control (Figure 3A). At 250 UMIs, mean macro-F1 was 0.756 for signed activity, 0.434 for full-expression features, and 0.639 for dimension-matched expression. The signed-minus-dimension-matched difference was 0.118, with an exploratory paired 95\% interval of 0.049–0.175. Feature reduction alone therefore did not explain the benefit. Positive activity did not show a positive interval over dimension-matched expression at any tested depth. SingleR remained stronger at every test-only depth, including 0.811 at 250 UMIs.
+
+\noindent\includegraphics[width=\linewidth]{figures/04_depth_regimes.pdf}
+\textbf{Figure 3.} Depth mismatch explains the conditional advantage. A: original-depth training with thinned test RNA. B: both partitions thinned to the indicated depth, with fresh training fits. Lines average five paired draws and shading shows draw standard deviation. Crosses mark failed fits. C: class recall at 250 test UMIs with original-depth training, averaged across the same draws.
+
+Class recall shows what this advantage means biologically (Figure 3C). At 250 test UMIs, full-expression features recalled 14\% of B cells and no CD8 T cells, while assigning all CD4 T cells correctly. Signed activity retained 94\% of B cells and 45\% of CD8 T cells, but CD4 T-cell recall fell to 67\%. Thus, improved B-cell and CD8 T-cell retention came with less reliable CD4 T-cell identification, rather than a uniform improvement across populations.
+
+\vspace{3pt}\textbf{3.4  Training at the test depth restores expression’s advantage}\par\nopagebreak
+Full-expression features led at every matched depth (Figure 3B). At 250 UMIs in both partitions, macro-F1 reached 0.798 for expression, compared with 0.516 for signed activity. Expression’s recovery from the mismatched condition shows that training depth substantially changes the comparison. Activity-dependent fits failed when training depth fell to 100 UMIs or below under the retained network requirements. No full-depth network or expression fallback replaced those failures. The signed-activity benefit therefore depends on a usable training network and a depth shift at test time. Combined features did not establish a general improvement over expression alone.
+
+\clearpage
+% Manuscript page 5; PDF pagination is verified by the supplied build script.
+\vspace{3pt}\textbf{3.5  Chromatin prediction adds little beyond shared RNA state}\par\nopagebreak
+The paired RNA/ATAC pilot showed cross-assay agreement, but little additional prediction after RNA-state adjustment (Figure 4). Activity-only models exceeded the corresponding TF-expression-only models for 15 of 20 eligible TFs. However, adding activity to TF expression, quality-control covariates, and RNA groups increased median test R\textsuperscript{2} by only 0.00054. Including RNA principal components reduced that increment to approximately zero. This supports shared cell-state information more strongly than a distinctive activity signal. The controlled models include ATAC depth, so their increments describe conditional associations rather than RNA-only prediction.
+
+\noindent\includegraphics[width=\linewidth]{figures/05_multiome.pdf}
+\textbf{Figure 4.} Held-out motif-accessibility prediction. Each point is a TF. A: activity-only versus TF-expression-only test R\textsuperscript{2}. B: incremental test R\textsuperscript{2} after adding activity to the indicated controls. Horizontal bars show medians. QC means quality control and PCs are principal components. Outcomes follow chromVAR equations with custom matched backgrounds [9].
+
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries 4  Discussion\par}\nopagebreak
+Aggregating target-gene expression can preserve some cell-identity information when transcript measurements become sparse, but the benefit here depended on how the training data differed from the test data. Signed activity protected B-cell and CD8 T-cell classification under a depth shift. It did not improve matched-depth classification, original-depth label efficiency, or performance over SingleR. These findings narrow the hypothesis from a general activity advantage to tolerance of a specific change in RNA measurement.
+
+The frozen regulons offer a plausible biological interpretation. SPIB connects to B-lineage genes CD79A, CD79B, and MS4A1, while MEF2C connects to these genes and antigen-presentation genes. Their signed profiles remain higher in B cells at 250 UMIs. TCF7 links positively to CD3D, TRAC, and IL7R and negatively to CTSS and HLA-DPB1. Such opposing associations could preserve a T-lineage contrast when some transcripts disappear. However, its sparse-test profiles still overlap between CD4 and CD8 cells, and LEF1 and BCL11B profiles also lose separation (Appendix B). These descriptive associations do not establish which features caused the classification gain.
+
+When both partitions are sparse, expression can learn directly from the same missing-transcript pattern it encounters at prediction time. It also retains individual genes that aggregation may blur, helping distinguish related T-cell populations. Conversely, sparse training RNA weakens network construction itself. The RNA/ATAC result is consistent with activity summarizing existing RNA state: motif accessibility covaries with that state, and shared motifs or co-regulation do not identify direct TF binding.
+
+Generalization remains limited by one previously explored classification cohort, repeated use of the same test cells, and one multiome library with only 20 TFs. Cell-based intervals omit donor and network uncertainty. I would next freeze the protocol and hold out independent donors, compare real regulons with randomized networks matched for size and edge weights, and train expression models on multiple simulated depths. Thinning RNA while holding paired ATAC fixed would test whether cross-assay information persists under measurement loss.
+
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries Code and data availability\par}\nopagebreak
+The current Python notebooks and processed data accompany this report as separate local release packages. Public release is pending author upload. The original R workflow is acknowledged as prior work [5]. Execution and publication instructions are included with the packages.
+
+\clearpage
+% Manuscript page 6; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries References\par}\nopagebreak
+[1] Alvarez, M. J. et al. Functional characterization of somatic mutations in cancer using network-based inference of protein activity. \textit{Nature Genetics} \textbf{48}, 838–847 (2016). \href{https://pubmed.ncbi.nlm.nih.gov/27322546/}{doi:10.1038/ng.3593}.
+
+[2] Ding, H. et al. Quantitative assessment of protein activity in orphan tissues and single cells using the metaVIPER algorithm. \textit{Nature Communications} \textbf{9}, 1471 (2018). \href{https://pubmed.ncbi.nlm.nih.gov/29662057/}{doi:10.1038/s41467-018-03843-3}.
+
+[3] Margolin, A. A. et al. ARACNE: An algorithm for the reconstruction of gene regulatory networks in a mammalian cellular context. \textit{BMC Bioinformatics} \textbf{7} (Suppl. 1), S7 (2006). \href{https://doi.org/10.1186/1471-2105-7-S1-S7}{doi:10.1186/1471-2105-7-S1-S7}.
+
+[4] Aran, D. et al. Reference-based analysis of lung single-cell sequencing reveals a transitional profibrotic macrophage. \textit{Nature Immunology} \textbf{20}, 163–172 (2019). \href{https://pubmed.ncbi.nlm.nih.gov/30643263/}{doi:10.1038/s41590-018-0276-y}.
+
+[5] Maretzki, N. SingleViper: activity-based cell-type annotation. Original R workflow. \href{https://github.com/natemaret/SingleViper}{GitHub repository} (accessed 17 December 2026).
+
+[6] Stoeckius, M. et al. Simultaneous epitope and transcriptome measurement in single cells. \textit{Nature Methods} \textbf{14}, 865–868 (2017). \href{https://pubmed.ncbi.nlm.nih.gov/28759029/}{doi:10.1038/nmeth.4380}.
+
+[7] Califano Lab. ARACNe3: gene regulatory network inference software. \href{https://github.com/califano-lab/ARACNe3}{GitHub repository} (accessed 17 December 2026).
+
+[8] 10x Genomics. PBMC from a healthy donor: granulocytes removed through cell sorting (3k). Single Cell Multiome ATAC + Gene Expression, Cell Ranger ARC 2.0.0. \href{https://www.10xgenomics.com/datasets/pbmc-from-a-healthy-donor-granulocytes-removed-through-cell-sorting-3-k-1-standard-2-0-0}{Public dataset}.
+
+[9] Schep, A. N., Wu, B., Buenrostro, J. D. \& Greenleaf, W. J. chromVAR: inferring transcription-factor-associated accessibility from single-cell epigenomic data. \textit{Nature Methods} \textbf{14}, 975–978 (2017). \href{https://pubmed.ncbi.nlm.nih.gov/28825706/}{doi:10.1038/nmeth.4401}.
+
+[10] Rauluseviciute, I. et al. JASPAR 2024: 20th anniversary of the open-access database of transcription factor binding profiles. \textit{Nucleic Acids Research} \textbf{52}, D174–D182 (2024). \href{https://pubmed.ncbi.nlm.nih.gov/37962376/}{doi:10.1093/nar/gkad1059}.
+
+\vspace{3pt}\textbf{Acknowledgment}\par\nopagebreak
+This project builds on my prior SingleViper work in the Obradovic Lab at Columbia University. VIPER, metaVIPER, ARACNe, SingleR, and chromVAR are published methods. My contribution is the controlled comparison of RNA representations, label budgets, and training/test depth regimes, together with the complementary paired-assay analysis.
+
+\clearpage
+% Manuscript page 7; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries Appendix A  Cohort and replication details\par}\nopagebreak
+\noindent\includegraphics[width=\linewidth]{figures/02_cohort.pdf}
+\textbf{Figure A1.} Classification cohort. A: principal component analysis fitted on training RNA and projected onto all selected cells. B: 90 cells per class, split 60/30 for training/test. C: original human RNA depth. Median depth was 2,512 UMIs and 92.4\% of count entries were zero.
+
+\textbf{Protein gates.} I transformed each antibody count as log(1 + count) and subtracted the within-cell mean across all 13 proteins. B cells required CD19 > 1.5, CD3 < 0.5, and both CD14 and CD56 < 1.5. CD4 T cells required both CD3 and CD4 > 1.5, both CD8 and CD19 < 0.5, and both CD14 and CD56 < 1.5. CD8 T cells exchanged CD4 and CD8 in that rule. Monocytes required CD14 > 1.5 and CD3, CD19, and CD56 each < 0.5. Only phenotypes with at least 90 eligible cells entered the balanced cohort.
+
+{\centering
+\begin{tabular}{lrrrr}\toprule
+Representation / method & F1 & Accuracy & AP & PR-AUC\\\midrule
+Full expression & 0.958 & 0.958 & 0.985 & 0.985\\
+Dimension-matched expression & 0.891 & 0.892 & 0.944 & 0.942\\
+Positive activity & 0.866 & 0.867 & 0.897 & 0.894\\
+Signed activity & 0.857 & 0.858 & 0.875 & 0.870\\
+Combined (positive) & 0.941 & 0.942 & 0.962 & 0.961\\
+Combined (signed) & 0.908 & 0.908 & 0.903 & 0.897\\
+SingleR & 0.933 & 0.933 & 0.812 & 0.804\\
+Activity correlation & 0.823 & 0.825 & 0.793 & 0.787\\
+\bottomrule\end{tabular}\par}
+\textbf{Table A1.} Original-count test metrics, rounded to three decimal places. F1 is macro-F1, AP is macro one-versus-rest average precision, and PR-AUC separately integrates the precision–recall curve. SingleR uses returned class correlations for ranking metrics and fine-tuned labels for classification, so those endpoints assess different outputs.
+
+\clearpage
+% Manuscript page 8; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries Appendix B  Classification settings and activity interpretation\par}\nopagebreak
+\textbf{Network and classifier settings.} Candidate TFs belonged to the curated human list, the selected genes, and genes detected in at least 10\% of training cells. Metacell pools required more than 50 cells. ARACNe3 used one subnetwork, default false-discovery-rate cutoff 0.05 and weakest-edge pruning, four threads, and seed 42. Logistic regression used lbfgs, at most 1,500 iterations, and tolerance 10\textsuperscript{-4}. Cross-validation selected C from \{0.01, 0.1, 1, 10, 100\} by macro-F1, with ties favoring smaller C. The dimension-matched control retained the highest-variance K genes, where K was the positive-activity dimension in that training fit. Combined blocks had equal total standardized variance.
+
+SingleR selected markers from training expression, used the 0.8 score quantile and fine-tuning, and did not reject assignments. The activity-correlation baseline used positive activity and assigned the label of the individual training cell with greatest Pearson profile correlation. Its class-ranking scores were the maximum reference correlation within each class. The unlabeled RNA map in label curves used the outer-training pool, including RNA from inner validation folds. Classifier scalers and penalty selection used only the permitted labeled folds.
+
+\textbf{Perturbation and uncertainty.} Exact depths were 2,000, 1,500, 1,000, 750, 500, 250, 100, 50, and 20 UMIs. Label budgets were 5, 10, 20, 40, and 60 per class. I used 1,000 paired bootstraps of draws and test cells within class. Intervals were not adjusted for multiple comparisons. Failed fits remained unassigned and received zero operational F1/accuracy, with undefined mathematical AP/PR-AUC. Five strict-data draws rebuilt the RNA map from only the labeled pool.
+
+\textbf{Positive and signed scores.} Let w be a target’s mutual-information weight normalized to sum to one within a regulon, m its edge mode, and r its within-cell relative-expression rank divided by the number of ranked genes plus one. The directed component is S = \ensuremath{\Sigma} w m \ensuremath{\Phi}\textsuperscript{-1}(r), where \ensuremath{\Phi}\textsuperscript{-1} is the standard-normal quantile function. The direction-independent component weights extreme ranks by w(1 - |m|). The score is proportional to sign(S)[|S| + max(U, 0)], where U is that extreme-rank component. The implementation takes sign(0) as +1. Positive activity sets m = 1, so U = 0. Signed activity uses m = Spearman(regulator, target) across log-normalized training cells, without mixture-model conversion. Full equations and source are supplied in the reproducibility package.
+
+The signature ranks training-standardized expression within the network’s regulator/target universe. Its enrichment normalization depends on regulon weights. A high signed score can reflect high ranks for positively correlated targets and low ranks for negatively correlated targets. A negative correlation can arise from contrasting cell populations rather than direct repression. The analysis uses one pooled network and the analytic score, without pleiotropy correction or multi-network metaVIPER integration.
+
+\textbf{Descriptive lineage evidence.} I inspected the frozen network and reconstructed activity profiles from the saved matrices, using the original molecule-sampling seeds. No network or classifier was refitted. SPIB has 93 targets, including 15 with negative edge modes. MEF2C has 165 targets, including 52 negative modes. SPIB connects positively to CD79A, CD79B, MS4A1, and IGHM. MEF2C connects positively to CD74 and HLA class II genes as well as B-lineage markers. Their mean signed scores at 250 UMIs remain higher in B cells than in the other populations. This persistence also occurs in positive activity, so it cannot by itself explain the signed-mode advantage.
+
+TCF7 has 233 targets, including 79 negative modes. Positive associations include CD3D, TRAC, and IL7R, while negative associations include CTSS and HLA-DPB1. At 250 UMIs its mean signed scores remain higher in both T-cell groups than in B cells or monocytes. CD4/CD8 mean scores are much closer to one another, and LEF1 and BCL11B also lose their original-depth separation. These examples show residual lineage contrast, not a demonstrated CD8-specific regulatory mechanism. The benchmark persisted fit settings and predictions but no classifier coefficients. Accordingly, I do not rank regulators by model importance. Full edge lists, profiles, and the inspection script accompany the release.
+
+\clearpage
+% Manuscript page 9; PDF pagination is verified by the supplied build script.
+\vspace{3pt}{\fontsize{12}{14}\selectfont\bfseries Appendix C  Paired RNA/ATAC pilot and reproducibility\par}\nopagebreak
+\textbf{Paired RNA/ATAC pilot.} I used the public 10x Genomics granulocyte-depleted peripheral blood library [8]. RNA QC required 200–4,999 detected genes, fewer than 15,000 UMIs, and mitochondrial fraction below 20\%. ATAC QC required 2,000–15,000 detected peaks and 4,000–40,000 peak counts. The fixed seed-42 split retained 1,793 training and 598 test cells. Training RNA defined 3,000 variable genes, five-neighbor metacells, a 5,797-edge network, 20 RNA principal components, and eight RNA groups. Of 58 TFs with at least 25 targets, 20 had eligible JASPAR2024 motifs [10].
+
+I retained 49,617 primary-chromosome hg38 peaks detected in at least 50 training cells. For each TF, I fixed one exact human single-TF motif by highest version then smallest matrix ID. MOODS scanned both strands at p = 5 \ensuremath{\times} 10\textsuperscript{-5} with uniform base frequencies and pseudocount 10\textsuperscript{-4}. Each motif required at least 100 peaks. I used chromVAR deviation and Z-score equations [9], with 100 custom backgrounds per peak sampled from 200 neighbors matched for guanine–cytosine (GC) content and log accessibility using training ATAC. This differs from default chromVAR background sampling.
+
+Ridge models used a fixed penalty of 10. Unadjusted models used TF expression alone or activity alone. Adjusted models included RNA/ATAC depth and other QC covariates, RNA groups, and the corresponding TF’s expression, with a further 20-PC sensitivity. Signed activity and corrected-deviation outcomes were sensitivities. Saved outputs include 499 within-group residual shuffles and 1,000 held-out-cell bootstraps. These cell intervals omit network/training uncertainty and are not multiplicity-adjusted. The peak set was originally called on the whole library. Motif accessibility measures sequence-associated chromatin state, not TF occupancy or biochemical activity.
+
+\textbf{Additional saved findings.} The median activity-only and TF-expression-only test R\textsuperscript{2} values were 0.122 and 0.0579. The median activity increment after RNA-PC adjustment was -0.0000393. In the primary adjusted comparison, 11/20 TFs had positive increments and 2/20 had pointwise cell-bootstrap intervals above zero. These exploratory intervals do not establish a general TF-specific improvement. Signed-mode and corrected-deviation sensitivities also left median RNA-PC-adjusted increments near zero.
+
+\textbf{Reproduction.} The classification and multiome notebooks embed processed matrices, frozen training-only networks, and the exact scoring source used for the saved results. Running them refits the classifiers and regression models but does not infer new networks. Rebuilding networks from raw inputs is a separate workflow requiring ARACNe3, the curated TF list, and, for motif preparation, hg38 and motif-scanning dependencies. The release README gives commands for both levels and distinguishes archived software versions from the environment used to compile this report.
+
+\textbf{Evidence preservation.} All reported classification and motif-prediction results come from the existing experimental outputs. The revision reconstructs only descriptive activity profiles from frozen inputs and networks, without refitting models or changing labels. Saved prediction tables, source manifests, network identities, the lineage-inspection script, and result-verification logs accompany the code/data packages. The original report and its source are preserved separately.
+
+\textbf{Availability status.} SingleViper\_benchmark\_code.zip contains the current Python workflow, dependency files, report source, and README. SingleViper\_processed\_data.zip contains the prepared classification and multiome inputs, fixed networks, activity profiles, and saved results, with checksums and a data dictionary. They are local release files, not public deposits. The author must upload the code to a public repository and the processed data to a reader-accessible folder, then insert and verify the two separate links. No unpublished lab dataset is included in these selected public-data benchmarks.
+
+\end{document}

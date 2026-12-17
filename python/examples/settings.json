@@ -1,0 +1,14 @@
+{
+  "normalization": "log_cpm",
+  "reference_scale": "linear",
+  "query_scale": "linear",
+  "zscore": true,
+  "n_genes": 3000,
+  "tfmode": "positive",
+  "prune_cutoff": null,
+  "minsize": 25,
+  "network_combination": "pool",
+  "metric": "pearson",
+  "metacell_source": "raw",
+  "seed": 42
+}

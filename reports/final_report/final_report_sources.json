@@ -1,0 +1,31 @@
+{
+  "team_size": 1,
+  "main_text_pages": 5,
+  "reference_pages": 1,
+  "appendix_pages": 3,
+  "body_font_points": 11,
+  "main_figures": 4,
+  "model_refitting_for_report": false,
+  "descriptive_activity_rescoring": true,
+  "classifier_coefficient_attribution": false,
+  "original_network_edges_consumed": 10557,
+  "canonical_manuscript": "reports/final_report/manuscript_source.json",
+  "pdf_compiler": "Python ReportLab with vector PDF figure composition",
+  "public_original_workflow": "https://github.com/natemaret/SingleViper",
+  "pending_availability": [
+    "Publish current Python benchmarks",
+    "Upload processed data and insert verified separate URL"
+  ],
+  "source_files": {
+    "python/notebooks/Proposal_expression_activity_combined_results/summary_by_condition.csv": "7925a5ac86ff4c6c565c6f6393e00ec88499e36815f92d94d71178f337e157ee",
+    "python/notebooks/Proposal_expression_activity_combined_results/paired_macro_F1_advantages.csv": "f9826d526d66a978f8e3ec8671162efefbff4debd2853f9b02b59eac83232b46",
+    "python/notebooks/Proposal_expression_activity_combined_results/per_class_metrics.csv": "5ced10f058712c88f081284fb0d2741a002fd969e59b60ae660bce4c06f6ed87",
+    "python/notebooks/Proposal_expression_activity_combined_results/run_manifest.json": "bab344dd2a6c1b9377b5221b611b5f214c78e917e98c850ef90e7f407bdfed83",
+    "python/notebooks/Proposal_expression_activity_combined_results/data_and_code_manifest.json": "06593585f923d4315b16c1e3acd6233f2f90bf39b6a0c8d29705829dc8524b93",
+    "python/notebooks/RNA_TF_activity_vs_ATAC_motifs_results/metrics_positive__motif_Z.csv": "bf28c385038dd6cde95506f579967ef207184d8f598e1098375f83f3200e1b11",
+    "python/notebooks/RNA_TF_activity_vs_ATAC_motifs_results/summary.json": "4fb539b56796c203d2e41f8b8ceb23d3dad106798a9d737c5a2a333f96d2ea00",
+    "python/notebooks/RNA_TF_activity_vs_ATAC_motifs_results/data_manifest.json": "78642675f3a89115044302a6732fff4a9bc4660ecf962883c5511e0b3476f6bd",
+    "reports/assets/interim_PCA_coordinates.csv": "c8571380d64b49a5df0e52e9f405660ba0d146ed38304396b267d5fb60dd1a18",
+    "reports/assets/interim_EDA_manifest.json": "dcef9db3dc9b0ad63ce6f951ecbbe92b248a857f8cddf2be823b5788bc2fe40d"
+  }
+}

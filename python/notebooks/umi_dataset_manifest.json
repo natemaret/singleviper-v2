@@ -1,0 +1,89 @@
+{
+  "dataset": "GSE100866 CITE-seq CBMC RNA/ADT UMI counts",
+  "source_rna": "sv/RNA.csv.gz",
+  "source_rna_sha256": "21ef983d92d57ba7f5bccb524a1c588025f50dc62f2da21dffe968514d85a202",
+  "source_adt": "sv/UMI.csv.gz",
+  "source_adt_sha256": "ae986df44e403244963582973bfb2d70a8dde14797338f56fc606eab5cae2740",
+  "counts_shape": [
+    14342,
+    360
+  ],
+  "n_reference": 240,
+  "n_query": 120,
+  "classes": [
+    "B",
+    "CD4 T",
+    "CD8 T",
+    "Monocyte"
+  ],
+  "gating": {
+    "transform": "ln(1+ADT) minus within-cell mean across all 13 proteins",
+    "positive_cutoff": 1.5,
+    "negative_cutoff": 0.5,
+    "off-lineage_CD14_CD56_cutoff": 1.5,
+    "rules": {
+      "CD4 T": "CD3>1.5, CD4>1.5, CD8<0.5, CD19<0.5, CD14<1.5, CD56<1.5",
+      "CD8 T": "CD3>1.5, CD8>1.5, CD4<0.5, CD19<0.5, CD14<1.5, CD56<1.5",
+      "B": "CD19>1.5, CD3<0.5, CD14<1.5, CD56<1.5",
+      "NK": "CD56>1.5, CD3<0.5, CD19<0.5, CD14<1.5",
+      "Monocyte": "CD14>1.5, CD3<0.5, CD19<0.5, CD56<1.5"
+    }
+  },
+  "eligible_counts": {
+    "CD4 T": 1285,
+    "Monocyte": 656,
+    "CD8 T": 174,
+    "B": 112,
+    "NK": 23
+  },
+  "cohort_rule": "human RNA UMIs >=2000, human fraction >0.90; phenotypes with >=90 cells; 60 reference +30 query per type",
+  "split_seed": 42,
+  "feature_selection": "3000 highest-variance genes from reference log1p(CPM) only",
+  "network_training": "One pooled network on reference-only center-plus-5-neighbor raw metacells; curated TFs within selected genes detected in >=10% of reference cells",
+  "network_file": "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/aracne_reference_variance/tfs_cluster_1/consolidated-net_defaultid.tsv",
+  "network_sha256": "3710c2accdad49964133744f426b32a83c035e18c65e7e2e1baab070729d6c5e",
+  "aracne_executable_sha256": "5d88d6b2162649cbd534dbf06c0f1e18999d88e6121df2f34599a72de5bbdad8",
+  "aracne_manifest": [
+    {
+      "cluster": "reference",
+      "group": "tfs",
+      "command": [
+        "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/ARACNe3/build/src/app/ARACNe3_app",
+        "-e",
+        "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/aracne_reference_variance/metacell_1_for_aracne.tsv",
+        "-r",
+        "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/reference_tfs.txt",
+        "-o",
+        "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/aracne_reference_variance/tfs_cluster_1",
+        "--threads",
+        "4",
+        "--seed",
+        "42"
+      ],
+      "cwd": "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/aracne_reference_variance/tfs_cluster_1",
+      "networks": [
+        "/Users/natemaretzki/Desktop/ALL_SINGLEVIPER/python/notebooks/.umi_build/aracne_reference_variance/tfs_cluster_1/consolidated-net_defaultid.tsv"
+      ]
+    }
+  ],
+  "positive_tfmode": true,
+  "prune_cutoff": null,
+  "minsize": 25,
+  "analysis_genes_sha256": "14e5aed7686a75248df52f0c755538b920500ad49ce7074c1895d94fa98ffe66",
+  "data_sha256": "95a35a4abcd0dcf83a71d16b79f7551056ca9dd7ba94763d3166e28090abbf1a",
+  "code_sha256": "370df608b3618ea18e07b6e1883a87d4a5923f98609358ce43a69f12fab6a062",
+  "n_network_edges": 10558,
+  "sampling": "Exact multivariate-hypergeometric UMI sampling without replacement from all human RNA genes",
+  "default_depths": [
+    2000,
+    1500,
+    1000,
+    750,
+    500,
+    250,
+    100,
+    50,
+    20
+  ],
+  "default_repeats": 5
+}

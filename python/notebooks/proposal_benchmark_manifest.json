@@ -1,0 +1,82 @@
+{
+  "dataset": "GSE100866 CITE-seq CBMC RNA/ADT UMI counts",
+  "source_rna_sha256": "21ef983d92d57ba7f5bccb524a1c588025f50dc62f2da21dffe968514d85a202",
+  "source_adt_sha256": "ae986df44e403244963582973bfb2d70a8dde14797338f56fc606eab5cae2740",
+  "counts_shape": [
+    14342,
+    360
+  ],
+  "classes": [
+    "B",
+    "CD4 T",
+    "CD8 T",
+    "Monocyte"
+  ],
+  "gating": {
+    "transform": "ln(1+ADT) minus within-cell mean across all 13 proteins",
+    "positive_cutoff": 1.5,
+    "negative_cutoff": 0.5,
+    "off-lineage_CD14_CD56_cutoff": 1.5,
+    "rules": {
+      "CD4 T": "CD3>1.5, CD4>1.5, CD8<0.5, CD19<0.5, CD14<1.5, CD56<1.5",
+      "CD8 T": "CD3>1.5, CD8>1.5, CD4<0.5, CD19<0.5, CD14<1.5, CD56<1.5",
+      "B": "CD19>1.5, CD3<0.5, CD14<1.5, CD56<1.5",
+      "NK": "CD56>1.5, CD3<0.5, CD19<0.5, CD14<1.5",
+      "Monocyte": "CD14>1.5, CD3<0.5, CD19<0.5, CD56<1.5"
+    }
+  },
+  "cohort_rule": "human RNA UMIs >=2000, human fraction >0.90; phenotypes with >=90 cells; 60 reference +30 query per type",
+  "split_seed": 42,
+  "experiment": "Proposal: controlled logistic classifiers, label learning curves, UMI perturbations, and hybrid features",
+  "data_sha256": "bc1b22b577bf43b0a4c481f213ed68765b05ab4693fe1782d795d78fe53dcf67",
+  "network_cache_sha256": "e97cd960a0dcf4c2c2db54f5bcc9227238bfb91af1b89ac421322c695c71b15f",
+  "code_sha256": "31bfd75e77d4f238401f94f2a40dd1c7224224370910427f032de34489907f32",
+  "source_hashes": {
+    "singleviper/__init__.py": "fd451ebc6a5e348b626d37b4b310cd748fd55f0ffdd1691ce79590a86b4e9937",
+    "singleviper/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "singleviper/annotation.py": "8e3341490cb260fbdc230b62b79a984cbece756b37b554e6090407c2ab5f2eaa",
+    "singleviper/aracne.py": "15a3ca6bfc39f58c13da23a405e7a3b7b58489af0815c8c7ff98186e4e26846d",
+    "singleviper/cli.py": "4920ba5bea8a07277dbf34784fb7320408859717b1cc7623ac6cf2297ae93aca",
+    "singleviper/clustering.py": "81732b1ce602e43200b39d70dbef82621831a62b566e8ef83f4c725299d6ff4e",
+    "singleviper/data.py": "170cea227f90c7ff867efb4cc105ec25c87845d1d7febda04133c818be7b3c38",
+    "singleviper/enrichment.py": "db9fdf6de5eee5af2db9b3c1e31117d378f6e7ea1589be96da93dc8b29796c68",
+    "singleviper/evaluation.py": "76fb9f32c2521498c756df01ba6893b20726dbbb0005a0918fc66e79eb5185ba",
+    "singleviper/export_r.R": "740874c51aeeea88e48b4c84f1e6dd6dd5b2bf7ae56a0112bc0a4a813683c779",
+    "singleviper/io.py": "8323a196e039758aa5835c57c820c6e8a5a9eb8d51ec147c8e06e0b45f5a6d16",
+    "singleviper/metacells.py": "0a099db490608161f2baec5207fddba8d6831f42516322065be711d5e396ef52",
+    "singleviper/pipeline.py": "479ccee57a94a4c0f92dcb75cd4a2653485b15d13b56b42aceede7094d6771ba",
+    "singleviper/preprocessing.py": "87a6153c1b692fdbc62fbcf2bbc22f046a704c46af78057cc9b25aab64957c22",
+    "singleviper/regulon.py": "a7b0d9518da83bf998d6fcd08f825157142cbbc11b7e250cabb85a43ac6c4555",
+    "proposal_classifier_benchmark.py": "c6932e183818e4acfd49fd19a99feee6cd68e0529f69bfe0176839afe2969b45",
+    "proposal_benchmark_reporting.py": "912711b70c69208978df75f21c191bb3e516f1f425fc867807f6173d5e6736ce"
+  },
+  "proposal_sha256": "78c3e5f20e748d6f6b4aa2c54c03b929c41e6eddc798101d4c051549a91303aa",
+  "label_sizes": [
+    5,
+    10,
+    20,
+    40,
+    60
+  ],
+  "label_repeats": 10,
+  "UMI_repeats": 5,
+  "strict_repeats": 5,
+  "UMI_depths": [
+    2000,
+    1500,
+    1000,
+    750,
+    500,
+    250,
+    100,
+    50,
+    20
+  ],
+  "C_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ]
+}
