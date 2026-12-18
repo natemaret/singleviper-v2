@@ -3,7 +3,10 @@
 This release accompanies Nate Maretzki's ML4FG final project. It contains the
 current Python implementation and the two experiments reported in the paper.
 The earlier R workflow is prior work: https://github.com/natemaret/SingleViper.
-This local release has not been published there or anywhere else.
+Current Python repository: https://github.com/natemaret/singleviper-v2.
+Processed-data sharing link: https://drive.google.com/drive/folders/1bcLhHlsWOD4nCdoLHav-RNOZfocZfXsE?usp=sharing.
+Access verification: Original experimental workflow and processed-input release publicly accessible. The downloaded public checksum manifest matched all 111 entries of the pre-review release manifest. Review-only source and descriptive summaries are prepared locally and have not been uploaded.
+
 
 The result is conditional: signed activity is more tolerant than the expression
 logistic models to sparse test RNA after original-depth training. SingleR remains
@@ -82,6 +85,18 @@ python python/reports/inspect_regulon_evidence.py
 That command scores frozen regulons with existing RNA counts and the original
 sampling seeds. It does not refit classifiers or networks. Coefficients were not
 persisted by the original benchmark; the report makes no coefficient attribution.
+
+The supplied processed-data release already contains those frozen profiles.
+To recreate the reviewed manuscript's new descriptive contrasts and confusion
+summaries directly from them, without scoring activity or fitting anything:
+
+```bash
+python python/reports/analyze_reviewed_outputs.py
+python python/reports/verify_report_evidence.py
+```
+
+Lineage examples were selected after inspecting the results. They support
+descriptive hypotheses, not independent tests or classifier importance.
 
 ## Rebuild the paper
 

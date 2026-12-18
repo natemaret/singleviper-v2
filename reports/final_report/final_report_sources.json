@@ -2,19 +2,32 @@
   "team_size": 1,
   "main_text_pages": 5,
   "reference_pages": 1,
-  "appendix_pages": 3,
+  "appendix_pages": 4,
   "body_font_points": 11,
-  "main_figures": 4,
+  "margins_inches": 0.75,
+  "main_figures": 5,
   "model_refitting_for_report": false,
-  "descriptive_activity_rescoring": true,
+  "activity_rescoring_for_this_review": false,
+  "frozen_profile_descriptive_analysis": true,
   "classifier_coefficient_attribution": false,
   "original_network_edges_consumed": 10557,
   "canonical_manuscript": "reports/final_report/manuscript_source.json",
   "pdf_compiler": "Python ReportLab with vector PDF figure composition",
   "public_original_workflow": "https://github.com/natemaret/SingleViper",
+  "publication": {
+    "python_code_url": "https://github.com/natemaret/singleviper-v2",
+    "processed_data_url": "https://drive.google.com/drive/folders/1bcLhHlsWOD4nCdoLHav-RNOZfocZfXsE?usp=sharing",
+    "python_code_publicly_verified": true,
+    "python_code_commit": "c9d3bb850a97ead47a15a5c4b1083aead316c8b8",
+    "processed_data_publicly_verified": true,
+    "processed_data_contents_verified": true,
+    "status": "Original experimental workflow and processed-input release publicly accessible. The downloaded public checksum manifest matched all 111 entries of the pre-review release manifest. Review-only source and descriptive summaries are prepared locally and have not been uploaded.",
+    "processed_data_verification_scope": "Anonymous folder listing and original 111-entry checksum manifest, not a download of every data file. Current reviewed local additions are excluded from that public snapshot.",
+    "last_anonymous_access_recheck": "2026-12-17",
+    "reviewed_local_additions_published": false
+  },
   "pending_availability": [
-    "Publish current Python benchmarks",
-    "Upload processed data and insert verified separate URL"
+    "Publish the prepared review-only source and descriptive summaries to the existing public locations"
   ],
   "source_files": {
     "python/notebooks/Proposal_expression_activity_combined_results/summary_by_condition.csv": "7925a5ac86ff4c6c565c6f6393e00ec88499e36815f92d94d71178f337e157ee",
@@ -26,6 +39,13 @@
     "python/notebooks/RNA_TF_activity_vs_ATAC_motifs_results/summary.json": "4fb539b56796c203d2e41f8b8ceb23d3dad106798a9d737c5a2a333f96d2ea00",
     "python/notebooks/RNA_TF_activity_vs_ATAC_motifs_results/data_manifest.json": "78642675f3a89115044302a6732fff4a9bc4660ecf962883c5511e0b3476f6bd",
     "reports/assets/interim_PCA_coordinates.csv": "c8571380d64b49a5df0e52e9f405660ba0d146ed38304396b267d5fb60dd1a18",
-    "reports/assets/interim_EDA_manifest.json": "dcef9db3dc9b0ad63ce6f951ecbbe92b248a857f8cddf2be823b5788bc2fe40d"
+    "reports/assets/interim_EDA_manifest.json": "dcef9db3dc9b0ad63ce6f951ecbbe92b248a857f8cddf2be823b5788bc2fe40d",
+    "reports/final_report/evidence/reviewed_lineage_contrasts.csv": "6abce6d14a1dfdf830ff055b56c0657b2c10e21fe99d2cb1d5b3f8fd95787ff6",
+    "reports/final_report/evidence/reviewed_activity_per_cell.csv": "512ccdf9711cad8be83049a28e05372d488b6d651f89faf24122c4432bf281e8",
+    "reports/final_report/evidence/reviewed_activity_feature_counts.csv": "55cb7891e92bea889646135ab5630853f6aa4daaae276685c3a85c019ddd357f",
+    "reports/final_report/evidence/reviewed_confusion_250.csv": "b248aea1cf15bb9662676ef85dfa180e556cd4a8576b7fee4b0f1020774c2a2e",
+    "reports/final_report/evidence/reviewed_analysis_manifest.json": "696255ed24b00cf935ce946eabdeabc841959cbdfec2918b881683464e131fcd",
+    "python/reports/analyze_reviewed_outputs.py": "379b8170575c9937a0ff1e136869b32622af702e8d98dd86484ea7c9c191e0c7",
+    "reports/final_report/manuscript_source.json": "526517ea7f3775195ff53eb35d486a60c733362e31b27a1388c24eb879273e0f"
   }
 }

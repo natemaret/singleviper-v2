@@ -95,6 +95,18 @@ That command scores frozen regulons with existing RNA counts and the original
 sampling seeds. It does not refit classifiers or networks. Coefficients were not
 persisted by the original benchmark; the report makes no coefficient attribution.
 
+The supplied processed-data release already contains those frozen profiles.
+To recreate the reviewed manuscript's new descriptive contrasts and confusion
+summaries directly from them, without scoring activity or fitting anything:
+
+```bash
+python python/reports/analyze_reviewed_outputs.py
+python python/reports/verify_report_evidence.py
+```
+
+Lineage examples were selected after inspecting the results. They support
+descriptive hypotheses, not independent tests or classifier importance.
+
 ## Rebuild the paper
 
 ```bash
@@ -273,13 +285,64 @@ There are no invented repository, notebook, Drive, or DOI deposit links.
 def prepare():
     release = OUT / "reproducibility"
     release.mkdir(parents=True, exist_ok=True)
-    (release / "README.md").write_text(README)
-    (release / "DATA_DICTIONARY.md").write_text(DICTIONARY)
-    (release / "PUBLICATION_STEPS.md").write_text(PUBLICATION)
     links = release / "publication_links.json"
     if not links.exists():
         links.write_text(json.dumps({"python_code_url": None, "processed_data_url": None,
                                      "status": "Awaiting author upload; no public URLs assigned"}, indent=2) + "\n")
+    publication = json.loads(links.read_text())
+    readme, instructions = README, PUBLICATION
+    if publication.get("python_code_url"):
+        readme = readme.replace(
+            "This local release has not been published there or anywhere else.",
+            "Current Python repository: " + publication["python_code_url"] + ".\n" +
+            "Processed-data sharing link: " + publication.get("processed_data_url", "pending") + ".\n" +
+            "Access verification: " + publication.get("status", "not recorded") + "\n")
+        instructions = """# Publication links and final access check
+
+The supplied code repository is publicly readable and contains both analysis notebooks:
+""" + publication["python_code_url"] + "\n\nProcessed-data sharing link:\n" + publication.get("processed_data_url", "pending") + "\n\n"
+        if publication.get("processed_data_publicly_verified") and publication.get("processed_data_contents_verified"):
+            instructions += "Both public access and processed-data contents have been verified.\n"
+            if publication.get("reviewed_local_additions_published") is False:
+                instructions += """
+The current review adds a descriptive script, verification checks, revised prose,
+and derived summary tables locally. These additions have NOT been pushed/uploaded.
+The public links already provide the original experimental workflow and inputs.
+To make the public deposit match the reviewed paper exactly:
+
+1. Extract SingleViper_benchmark_code.zip and merge the contents of its
+   SingleViper-Python folder into a local checkout of your existing public
+   singleviper-v2 repository. Preserve the python/ and reports/ paths. Review
+   the changes, then commit and push them with your own GitHub credentials.
+   This updates analyze_reviewed_outputs.py, verify_report_evidence.py, the
+   manuscript, figure builder, documentation, and release checksums together.
+2. Upload the newly prepared SingleViper_processed_data.zip to the existing
+   shared Drive folder as a new, dated reviewed release. Keep the older deposit
+   if useful. Upload the corresponding SHA256SUMS_DATA.json and data dictionary
+   from reproducibility/ beside it. The new archive includes review-derived
+   tables. Original experimental matrices, predictions, and networks are unchanged.
+3. Check both links in a private browser. Download the new archives and verify
+   their checksums. The report's URLs do not need changing if these same locations
+   continue to host the files. Do not replace them with fabricated deposit URLs.
+
+This is a publication synchronization step, not a request to rerun experiments.
+No remote repository, data, or sharing settings were changed by the revision.
+"""
+        else:
+            instructions += """The Drive folder redirected an unauthenticated request to Google sign-in.
+Its contents and public download access have not been verified. In Drive, open
+the folder, choose Share, and set General access to Anyone with the link — Viewer.
+Confirm it contains SingleViper_processed_data.zip, then open the link in a
+private/signed-out browser and check that the archive can be downloaded.
+
+The report now contains the separate GitHub and Drive links. No further wording
+change is needed once this same Drive URL provides access to the correct data.
+The original R workflow remains acknowledged in reference [5]. Local changes
+have not been pushed to GitHub or uploaded to Drive.
+"""
+    (release / "README.md").write_text(readme)
+    (release / "DATA_DICTIONARY.md").write_text(DICTIONARY)
+    (release / "PUBLICATION_STEPS.md").write_text(instructions)
     environment = {
         "classification": json.loads((NB / "Proposal_expression_activity_combined_results/run_manifest.json").read_text()),
         "multiome_analysis": json.loads((NB / "RNA_TF_activity_vs_ATAC_motifs_results/environment.json").read_text()),
@@ -304,7 +367,7 @@ def prepare():
         mapping[name or str(path.relative_to(ROOT))] = path
 
     for p in release.iterdir():
-        if p.is_file() and p.suffix in {".md", ".txt", ".json"} and not p.name.startswith("SHA256"):
+        if p.is_file() and p.suffix in {".md", ".txt", ".json"} and not p.name.startswith(("SHA256", "ARCHIVE_SHA256")):
             add(code, p, p.name)
     for name in ["python/README.md", "python/pyproject.toml", "README_PYTHON.md"]:
         add(code, ROOT / name)

@@ -1,5 +1,12 @@
 {
-  "python_code_url": null,
-  "processed_data_url": null,
-  "status": "Awaiting author upload; no public URLs assigned"
+  "python_code_url": "https://github.com/natemaret/singleviper-v2",
+  "processed_data_url": "https://drive.google.com/drive/folders/1bcLhHlsWOD4nCdoLHav-RNOZfocZfXsE?usp=sharing",
+  "python_code_publicly_verified": true,
+  "python_code_commit": "c9d3bb850a97ead47a15a5c4b1083aead316c8b8",
+  "processed_data_publicly_verified": true,
+  "processed_data_contents_verified": true,
+  "status": "Original experimental workflow and processed-input release publicly accessible. The downloaded public checksum manifest matched all 111 entries of the pre-review release manifest. Review-only source and descriptive summaries are prepared locally and have not been uploaded.",
+  "processed_data_verification_scope": "Anonymous folder listing and original 111-entry checksum manifest, not a download of every data file. Current reviewed local additions are excluded from that public snapshot.",
+  "last_anonymous_access_recheck": "2026-12-17",
+  "reviewed_local_additions_published": false
 }

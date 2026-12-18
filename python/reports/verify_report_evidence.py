@@ -131,6 +131,54 @@ def verify():
     for tf in ["SPIB", "MEF2C"]:
         assert s[tf].idxmax() == "B"
     assert min(s.loc[["CD4 T", "CD8 T"], "TCF7"]) > max(s.loc[["B", "Monocyte"], "TCF7"])
+    # Review-only descriptive claims: inspect existing data, never refit.
+    fits = pd.read_csv(primary / "classifier_fits_and_CV.csv")
+    signed = fits[fits.method == "Activity signed LR"]
+    assert signed.loc[signed.fit_id == "original", "n_features"].to_list() == [169]
+    dims = signed[signed.fit_id.str.match(r"reference_250_\d+$")].n_features.to_list()
+    assert dims == [4, 3, 4, 4, 2], dims
+    for depth, expected in [(2000, 114), (1000, 42.8), (500, 13.8), (250, 3.4)]:
+        value = signed[signed.fit_id.str.match(fr"reference_{depth}_\d+$")].n_features.mean()
+        check(f"mean activity dimension at {depth} training UMIs", value, expected,
+              "classification/results/classifier_fits_and_CV.csv", 0 if depth == 2000 else 1)
+    full20 = fits[(fits.method == "Expression LR") & fits.fit_id.str.match(r"reference_20_\d+$")]
+    check("mean expression dimension at 20 UMIs, thousands", full20.n_features.mean()/1000,
+          1.71, "classification/results/classifier_fits_and_CV.csv", 2)
+    new_profiles = pd.read_csv(out / "activity_profiles.csv.gz")
+    derived = pd.read_csv(out / "reviewed_lineage_contrasts.csv")
+    expected_ratios = {"SPIB": (.434, .369), "MEF2C": (.441, .697), "IRF8": (.681, .957)}
+    for tf, expected in expected_ratios.items():
+        for mode, reported in zip(["positive", "spearman"], expected):
+            original = new_profiles[(new_profiles.condition == "test_original") & (new_profiles['mode'] == mode)]
+            shallow = new_profiles[(new_profiles.condition == "test_250") & (new_profiles['mode'] == mode)]
+            def b_difference(g):
+                values = g.groupby("label")[tf].mean()
+                return values["B"] - values.loc[["CD4 T", "CD8 T", "Monocyte"]].mean()
+            ratios = shallow.groupby("repeat").apply(b_difference, include_groups=False) / b_difference(original)
+            check(f"{tf} {mode} retained B-cell contrast", ratios.mean(), reported,
+                  "inspection/activity_profiles.csv.gz", 3)
+            saved = derived[(derived.regulator == tf) & (derived['mode'] == mode) & (derived.contrast == "B_vs_other")]
+            np.testing.assert_allclose(saved.sort_values("repeat").contrast_retained, ratios.sort_index(), atol=1e-12)
+    edges = pd.read_csv(out / "signed_original_regulon_edges.csv")
+    check("IRF8 targets", (edges.regulator == "IRF8").sum(), 110, "inspection/signed_original_regulon_edges.csv")
+    for tf, positives, negatives in [
+        ("MEF2C", ["CD79A", "CD79B", "CD74"], []),
+        ("IRF8", ["CD74"], ["CD3E", "ZAP70"]),
+        ("TCF7", ["CD3D", "TRAC", "IL7R"], ["CTSS", "HLA-DPB1"])]:
+        signed_targets = edges[edges.regulator == tf].set_index("target").spearman_mode
+        assert (signed_targets.loc[positives] > 0).all()
+        assert (signed_targets.loc[negatives] < 0).all()
+        if tf in ["MEF2C", "IRF8"]:
+            assert ((signed_targets.index.str.startswith(("HLA-DP", "HLA-DQ", "HLA-DR"))) & (signed_targets > 0)).any()
+    displayed = pd.read_csv(out / "reviewed_activity_per_cell.csv")
+    for mode in ["positive", "spearman"]:
+        for label in ["CD4 T", "CD8 T"]:
+            shown = displayed[(displayed.regulator == "TCF7") & (displayed['mode'] == mode) & (displayed.label == label)]
+            assert len(shown) == shown.cell.nunique() == 30
+            train = new_profiles[(new_profiles.condition == "training_original") & (new_profiles['mode'] == mode)].TCF7
+            low = new_profiles[(new_profiles.condition == "test_250") & (new_profiles['mode'] == mode) & (new_profiles.label == label)]
+            actual = (low.groupby("cell").TCF7.mean()-train.mean())/train.std(ddof=1)
+            np.testing.assert_allclose(shown.set_index("cell").activity_training_Z.sort_index(), actual.sort_index(), atol=1e-12)
     # Verify source identities for both saved experiments.
     source_count = 0
     for manifest_name in ["proposal_benchmark_manifest.json", "multiome_motif_dataset_manifest.json"]:
@@ -146,7 +194,9 @@ def verify():
               "model_or_network_refits": 0,
               "checks": ["main-text macro-F1 and class recall", "bootstrap contrast", "label thresholds",
                          "depth-regime winners and failures", "paired-assay medians", "lineage target counts",
-                         "frozen activity lineage patterns", "all saved classification macro-F1 values"]}
+                         "frozen activity lineage patterns", "all saved classification macro-F1 values",
+                         "depth-specific feature coverage", "post hoc B-cell contrast fractions",
+                         "curated target directions", "per-cell TCF7 summaries"]}
     (out / "verification.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 

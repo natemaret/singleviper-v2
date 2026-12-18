@@ -1,7 +1,8 @@
 """Build the ML4FG final manuscript from saved, unchanged experiment outputs.
 
-No classifier, network, or biological analysis is rerun. Figures use the archived
-tables. The PDF has five main-text pages, followed by references and appendices.
+No classifier or network is refitted. Figures use archived tables and descriptive
+contrasts of frozen activity profiles. The PDF has five main-text pages, followed
+by references and appendices.
 The same manuscript also produces editable Word and LaTeX versions.
 
 Run with NumPy, pandas, matplotlib, reportlab, pypdf, and python-docx installed.
@@ -19,7 +20,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 from matplotlib.ticker import NullFormatter
-from reportlab.platypus import SimpleDocTemplate, Paragraph, PageBreak, Flowable, Table, TableStyle
+from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame, Paragraph, PageBreak, Flowable, Table, TableStyle
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -109,7 +110,7 @@ def figures():
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=8.6, bbox_to_anchor=(.5, -.01))
     fig.subplots_adjust(left=.105, right=.985, bottom=.35, top=.84, wspace=.65)
-    save_figure(fig, "02_cohort")
+    save_figure(fig, "A1_cohort")
 
     summary = pd.read_csv(PRIMARY / "summary_by_condition.csv")
     methods = ["Expression LR", "SingleR", "Combined LR", "Activity LR", "Activity signed LR"]
@@ -145,7 +146,7 @@ def figures():
     h, l = axes[1].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=3, frameon=False, fontsize=8.4, bbox_to_anchor=(.55, -.005))
     fig.subplots_adjust(left=.23, right=.985, bottom=.38, top=.88, wspace=.82)
-    save_figure(fig, "03_original_and_labels")
+    save_figure(fig, "04_original_and_labels")
 
     methods = ["Expression LR", "Expression matched LR", "Activity LR", "Activity signed LR", "SingleR"]
     fig = plt.figure(figsize=(7, 3.55))
@@ -184,7 +185,7 @@ def figures():
                   ylabel="Mean recall", title="C  Lineage retention at 250 test UMIs")
     recall_ax.grid(axis="y", alpha=.15)
     fig.subplots_adjust(left=.09, right=.985, bottom=.29, top=.90, wspace=.32)
-    save_figure(fig, "04_depth_regimes")
+    save_figure(fig, "03_depth_and_recall")
 
     metrics = pd.read_csv(MULTI / "metrics_positive__motif_Z.csv").sort_values("tf")
     fig, axes = plt.subplots(1, 2, figsize=(7, 1.80), gridspec_kw={"width_ratios": [1.0, 1.25]})
@@ -206,7 +207,91 @@ def figures():
                 xticks=[0, 1], xticklabels=["Expression + QC\n+ RNA groups", "Same controls\n+ 20 RNA PCs"], xlim=(-.5, 1.5))
     axes[1].ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
     fig.subplots_adjust(left=.09, right=.985, bottom=.30, top=.82, wspace=.49)
-    save_figure(fig, "05_multiome")
+    save_figure(fig, "C1_multiome")
+    reviewed_figures()
+
+
+def reviewed_figures():
+    """New explanatory and descriptive figures; no fitted analysis is rerun."""
+    fig, ax = plt.subplots(figsize=(7, 1.13))
+    ax.set(xlim=(0, 1), ylim=(0, 1))
+    ax.axis("off")
+    for x, w, title in [(.01, .28, "A  Example target ranks"), (.35, .28, "B  Positive activity"), (.69, .30, "C  Signed activity")]:
+        ax.text(x, .93, title, fontsize=10.2, weight="bold", va="top")
+    ax.text(.02, .58, "G1: high", fontsize=9.6)
+    ax.text(.02, .22, "G2: low", fontsize=9.6)
+    ax.barh([.61, .25], [.10, .035], left=.17, height=.13, color=["#8A9BA8", "#B8C2CC"])
+    ax.text(.35, .58, "mode +1  →  raises score", fontsize=9.5)
+    ax.text(.35, .22, "mode +1  →  lowers score", fontsize=9.5)
+    ax.text(.69, .58, "correlation > 0  →  raises score", fontsize=9.5)
+    ax.text(.69, .22, "correlation < 0  →  raises score", fontsize=9.5)
+    for x in [.315, .655]:
+        ax.axvline(x, ymin=.12, ymax=.93, color="#CBD4DC", lw=.8)
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    save_figure(fig, "02_activity_modes")
+
+    evidence = OUT / "evidence"
+    d = pd.read_csv(evidence / "reviewed_lineage_contrasts.csv")
+    d = d[(d.contrast == "B_vs_other") & d.regulator.isin(["SPIB", "MEF2C", "IRF8"])]
+    cells = pd.read_csv(evidence / "reviewed_activity_per_cell.csv")
+    fig, axes = plt.subplots(1, 2, figsize=(7, 1.98), gridspec_kw={"width_ratios": [1.02, 1]})
+    methods = [("positive", "Positive activity", PALETTE["Activity LR"]),
+               ("spearman", "Signed activity", PALETTE["Activity signed LR"])]
+    xs = np.arange(3)
+    for j, (mode, name, color) in enumerate(methods):
+        values = []
+        for i, tf in enumerate(["SPIB", "MEF2C", "IRF8"]):
+            v = d[(d.regulator == tf) & (d['mode'] == mode)].contrast_retained.to_numpy()*100
+            values.append(v.mean())
+            axes[0].scatter(i + (j-.5)*.34 + np.linspace(-.07,.07,len(v)), v,
+                            color=color, edgecolor="white", linewidth=.3, s=13, zorder=4)
+        axes[0].bar(xs+(j-.5)*.34, values, width=.31, color=color, alpha=.46, label=name)
+    axes[0].axhline(100, color="#B7BFC6", ls=":", lw=.8)
+    axes[0].set(title="A  B-cell contrast retained", xticks=xs, xticklabels=["SPIB", "MEF2C", "IRF8"],
+                ylabel="Retained contrast (%)", ylim=(0, 112), yticks=[0,50,100])
+    for pos, (mode, label) in enumerate([("positive","CD4 T"),("positive","CD8 T"),
+                                         ("spearman","CD4 T"),("spearman","CD8 T")]):
+        v = cells[(cells.regulator == "TCF7") & (cells['mode'] == mode) & (cells.label == label)].activity_training_Z.to_numpy()
+        assert len(v) == 30
+        color = methods[0 if mode == "positive" else 1][2]
+        box = axes[1].boxplot([v], positions=[pos], widths=.52, patch_artist=True, showfliers=False,
+                    medianprops={"color":"#202B35", "linewidth":1.2},
+                    boxprops={"facecolor":color, "alpha":.28, "edgecolor":color},
+                    whiskerprops={"color":color}, capprops={"color":color})
+        jitter = np.random.default_rng(42+pos).uniform(-.16,.16,len(v))
+        axes[1].scatter(pos+jitter, v, color=color, s=7, alpha=.65, linewidth=0)
+    axes[1].axhline(0, color="#C5CBD2", lw=.7, ls=":")
+    axes[1].set(title="B  TCF7: CD4/CD8 overlap", ylabel="Activity (training SD)",
+                xticks=[0,1,2,3], xticklabels=["Positive\nCD4", "Positive\nCD8", "Signed\nCD4", "Signed\nCD8"])
+    axes[1].tick_params(axis="x", labelsize=8.7)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=9,
+               bbox_to_anchor=(.51,-.01))
+    fig.subplots_adjust(left=.085, right=.985, top=.84, bottom=.35, wspace=.47)
+    save_figure(fig, "05_lineage_evidence")
+
+    confusion = pd.read_csv(evidence / "reviewed_confusion_250.csv")
+    fig, axes = plt.subplots(1, 3, figsize=(7, 2.25))
+    for ax, method, title in zip(axes,["Expression LR","Activity signed LR","SingleR"],
+                                 ["Full expression","Signed activity","SingleR"]):
+        mat = confusion[confusion.method == method].pivot(index="truth", columns="prediction",values="fraction").reindex(index=CLASSES,columns=CLASSES)
+        # A four-by-four vector mesh keeps even the supplementary heatmap
+        # resolution-independent in the compiled PDF.
+        ax.pcolormesh(np.arange(5)-.5, np.arange(5)-.5, mat.to_numpy(),
+                      cmap="Blues", vmin=0, vmax=1, shading="flat", rasterized=False)
+        ax.set_aspect("equal")
+        ax.set_xlim(-.5, 3.5); ax.set_ylim(3.5, -.5)
+        for i in range(4):
+            for j in range(4):
+                value = mat.iloc[i,j]
+                ax.text(j,i,f"{100*value:.0f}",ha="center",va="center",fontsize=8.5,
+                        color="white" if value>.5 else "#202B35")
+        ax.set(xticks=range(4),xticklabels=["B","CD4","CD8","Mono"],yticks=range(4),
+               yticklabels=CLASSES if ax is axes[0] else [""]*4,title=title,xlabel="Predicted class")
+        ax.tick_params(axis="both",labelsize=8.5)
+    axes[0].set_ylabel("True class")
+    fig.subplots_adjust(left=.14,right=.985,top=.83,bottom=.24,wspace=.24)
+    save_figure(fig, "B1_confusions")
 
 
 def content():
@@ -244,7 +329,7 @@ def build_pdf(pages):
         pdfmetrics.registerFont(TTFont(name, str(font_dir / filename)))
     pdfmetrics.registerFontFamily("ReportTimes", normal="ReportTimes", bold="ReportTimes-Bold",
                                   italic="ReportTimes-Italic", boldItalic="ReportTimes-BoldItalic")
-    body = ParagraphStyle("body", fontName="ReportTimes", fontSize=11, leading=12.7, spaceAfter=5)
+    body = ParagraphStyle("body", fontName="ReportTimes", fontSize=11, leading=13, spaceAfter=5)
     styles = {"body": body,
               "title": ParagraphStyle("title", parent=body, fontName="ReportTimes-Bold", fontSize=17,
                                        leading=18.3, spaceAfter=6),
@@ -292,7 +377,15 @@ def build_pdf(pages):
                     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F4F6F7")]),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
                 story.append(t)
-            else: story.append(Paragraph(text, styles[kind]))
+            else:
+                # Explicit styling keeps link targets visible in PDF viewers
+                # that do not otherwise distinguish clickable text.
+                linked_text = re.sub(
+                    r'<link href="([^"]+)">(.*?)</link>',
+                    lambda m: f'<link href="{m.group(1)}" color="#1155CC"><u>{m.group(2)}</u></link>',
+                    text,
+                )
+                story.append(Paragraph(linked_text, styles[kind]))
     temp = OUT / "_layout.pdf"
     def footer(canvas, doc):
         canvas.saveState()
@@ -301,9 +394,11 @@ def build_pdf(pages):
         canvas.drawString(54, 25, "ML4FG | Nate Maretzki | Final report")
         canvas.drawRightString(558, 25, str(doc.page))
         canvas.restoreState()
-    doc = SimpleDocTemplate(str(temp), pagesize=letter, leftMargin=54, rightMargin=54,
-                             topMargin=39, bottomMargin=39, title=TITLE, author=AUTHOR)
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    doc = BaseDocTemplate(str(temp), pagesize=letter, leftMargin=54, rightMargin=54,
+                           topMargin=54, bottomMargin=54, title=TITLE, author=AUTHOR)
+    frame = Frame(54, 54, 504, 684, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+    doc.addPageTemplates(PageTemplate(id="paper", frames=[frame], onPage=footer))
+    doc.build(story)
     reader = PdfReader(temp)
     if page_starts != [(i, i) for i in range(1, len(pages)+1)] or len(reader.pages) != len(pages):
         raise RuntimeError(f"Manuscript overflow: {len(reader.pages)} pages. Section starts: {page_starts}")
@@ -320,15 +415,16 @@ def build_pdf(pages):
 
 def add_word_runs(p, markup):
     # Word preserves semantic emphasis and links, with editable body text.
-    markup = re.sub(r"<super>(.*?)</super>", r"\1", markup)
-    parts = re.split(r'(<b>|</b>|<i>|</i>|<link href="[^"]+">|</link>)', markup)
-    bold = italic = False
+    parts = re.split(r'(<b>|</b>|<i>|</i>|<super>|</super>|<link href="[^"]+">|</link>)', markup)
+    bold = italic = superscript = False
     link = None
     for part in parts:
         if part == "<b>": bold = True
         elif part == "</b>": bold = False
         elif part == "<i>": italic = True
         elif part == "</i>": italic = False
+        elif part == "<super>": superscript = True
+        elif part == "</super>": superscript = False
         elif part.startswith('<link href="'): link = part.split('"')[1]
         elif part == "</link>": link = None
         elif part:
@@ -340,11 +436,13 @@ def add_word_runs(p, markup):
                 h.set(qn("r:id"), rid)
                 r = OxmlElement("w:r")
                 props = OxmlElement("w:rPr")
-                color = OxmlElement("w:color"); color.set(qn("w:val"), "1E526F"); props.append(color)
+                color = OxmlElement("w:color"); color.set(qn("w:val"), "1155CC"); props.append(color)
+                underline = OxmlElement("w:u"); underline.set(qn("w:val"), "single"); props.append(underline)
                 r.append(props)
                 t = OxmlElement("w:t"); t.text = text; r.append(t); h.append(r); p._p.append(h)
             else:
                 run = p.add_run(text); run.bold = bold; run.italic = italic
+                run.font.superscript = superscript
 
 
 def build_word(pages):
@@ -352,10 +450,10 @@ def build_word(pages):
     section = doc.sections[0]
     section.page_width = Inches(8.5); section.page_height = Inches(11)
     section.left_margin = section.right_margin = Inches(.75)
-    section.top_margin = section.bottom_margin = Inches(39/72)
+    section.top_margin = section.bottom_margin = Inches(.75)
     style = doc.styles["Normal"]
     style.font.name = "Times New Roman"; style.font.size = Pt(11)
-    style.paragraph_format.line_spacing = Pt(12.7)
+    style.paragraph_format.line_spacing = Pt(13)
     style.paragraph_format.space_after = Pt(5)
     style.paragraph_format.widow_control = False
     footer = section.footer.paragraphs[0]
@@ -425,14 +523,14 @@ def build_tex(pages):
     lines = [r"\documentclass[11pt,letterpaper]{article}",
              r"\usepackage[T1]{fontenc}", r"\usepackage[utf8]{inputenc}",
              r"\usepackage{newtxtext,newtxmath}",
-             r"\usepackage[left=.75in,right=.75in,top=.542in,bottom=.542in]{geometry}",
+             r"\usepackage[margin=.75in]{geometry}",
              r"\usepackage{graphicx,booktabs,hyperref,fancyhdr}",
              r"\hypersetup{colorlinks=true,urlcolor=blue}",
              r"\setlength{\parindent}{0pt}", r"\setlength{\parskip}{5pt}",
              r"\setlength{\emergencystretch}{2em}",
              r"\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}",
              r"\fancyfoot[L]{\small ML4FG | Nate Maretzki | Final report}\fancyfoot[R]{\small\thepage}",
-             r"\begin{document}", r"\fontsize{11}{12.7}\selectfont"]
+             r"\begin{document}", r"\fontsize{11}{13}\selectfont"]
     for i, blocks in enumerate(pages):
         if i: lines.append(r"\clearpage")
         lines.append(f"% Manuscript page {i+1}; PDF pagination is verified by the supplied build script.")
@@ -453,7 +551,8 @@ def build_tex(pages):
     (OUT / f"{STEM}.tex").write_text("\n".join(lines)+"\n")
     with zipfile.ZipFile(OUT / "ML4FG_Final_Report_Overleaf.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(OUT / f"{STEM}.tex", f"{STEM}.tex")
-        for p in sorted(ASSETS.glob("*.pdf")): z.write(p, "figures/"+p.name)
+        used = {text for page in pages for kind, text in page if kind == "figure"}
+        for name in sorted(used): z.write(ASSETS / f"{name}.pdf", f"figures/{name}.pdf")
 
 
 def release_archives():
@@ -506,27 +605,45 @@ def build():
                "per_class_metrics.csv", "run_manifest.json", "data_and_code_manifest.json"]]
     sources += [MULTI / name for name in ["metrics_positive__motif_Z.csv", "summary.json", "data_manifest.json"]]
     sources += [ROOT / "reports/assets/interim_PCA_coordinates.csv", ROOT / "reports/assets/interim_EDA_manifest.json"]
+    sources += [OUT / "evidence" / name for name in ["reviewed_lineage_contrasts.csv",
+                "reviewed_activity_per_cell.csv", "reviewed_activity_feature_counts.csv",
+                "reviewed_confusion_250.csv", "reviewed_analysis_manifest.json"]]
+    sources += [ROOT / "python/reports/analyze_reviewed_outputs.py", OUT / "manuscript_source.json"]
+    publication_file = OUT / "reproducibility/publication_links.json"
+    publication = json.loads(publication_file.read_text()) if publication_file.exists() else {}
+    pending = []
+    if not publication.get("python_code_publicly_verified"):
+        pending.append("Publish and verify current Python benchmarks")
+    if not publication.get("processed_data_publicly_verified") or not publication.get("processed_data_contents_verified"):
+        pending.append("Verify processed-data folder access and release archive contents")
+    if publication.get("reviewed_local_additions_published") is False:
+        pending.append("Publish the prepared review-only source and descriptive summaries to the existing public locations")
     manifest = {"team_size": 1, "main_text_pages": 5, "reference_pages": 1, "appendix_pages": len(pages)-6,
-                "body_font_points": 11, "main_figures": 4, "model_refitting_for_report": False,
-                "descriptive_activity_rescoring": True, "classifier_coefficient_attribution": False,
+                "body_font_points": 11, "margins_inches": .75, "main_figures": 5,
+                "model_refitting_for_report": False,
+                "activity_rescoring_for_this_review": False,
+                "frozen_profile_descriptive_analysis": True,
+                "classifier_coefficient_attribution": False,
                 "original_network_edges_consumed": 10557,
                 "canonical_manuscript": "reports/final_report/manuscript_source.json",
                 "pdf_compiler": "Python ReportLab with vector PDF figure composition",
                 "public_original_workflow": "https://github.com/natemaret/SingleViper",
-                "pending_availability": ["Publish current Python benchmarks", "Upload processed data and insert verified separate URL"],
+                "publication": publication,
+                "pending_availability": pending,
                 "source_files": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}}
     (OUT / "final_report_sources.json").write_text(json.dumps(manifest, indent=2)+"\n")
-    notes = """The PDF contains five main-text pages, references, and three appendix pages.
+    notes = """The PDF contains five main-text pages, references, and four appendix pages.
 Body and captions use 11-point type. Vector figures are preserved in the PDF.
 The canonical editable source is manuscript_source.json. The Word and LaTeX
 files export the same prose. The PDF is compiled by the Python build script;
 no TeX compiler is required. The separate LaTeX export has not been compiled.
 
-See REVISION_SUMMARY.md for the instructor-feedback mapping and remaining issues.
-See reproducibility/PUBLICATION_STEPS.md for author-only upload steps.
-No data or code was published remotely. No model/network was refitted.
-The lineage inspection only reconstructed scores from frozen inputs/networks.
-Original report/source files are preserved in ../final_report_before_revision/.
+See ../professor_review/ for the initial review, final review, changes,
+course compliance checklist, and remaining limitations.
+See reproducibility/PUBLICATION_STEPS.md for the final access check.
+No remote files or sharing settings were changed. No model/network was refitted.
+This review summarizes frozen profiles without recomputing activity.
+Original report/source files are preserved in ../professor_review/baseline/.
 """
     (OUT / "REVIEW_NOTES.txt").write_text(notes)
     release_archives()
