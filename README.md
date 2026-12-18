@@ -1,6 +1,6 @@
 # SingleViper Python: depth robustness and label efficiency
 
-This release accompanies Nate Maretzki's ML4FG final project. It contains the
+This release accompanies my (Nate Maretzki) ML4FG final project. It contains the
 current Python implementation and the two experiments reported in the paper.
 The earlier R workflow is prior work: https://github.com/natemaret/SingleViper.
 Current Python repository: https://github.com/natemaret/singleviper-v2.
